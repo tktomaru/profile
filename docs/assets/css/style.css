@@ -567,7 +567,6 @@ h3.card-title::before {
 
 /* ===== Gallery Layout ===== */
 .gallery-grid {
-  --gallery-cols: 3;
   list-style: none;
   padding: 0;
   margin: 16px 0 0;
@@ -576,23 +575,23 @@ h3.card-title::before {
 }
 
 /* グリッド */
-.gallery-grid.is-grid {
-  grid-template-columns: repeat(var(--gallery-cols), minmax(220px, 1fr));
+.is-grid .gallery-grid {
+  grid-template-columns: repeat(var(--gallery-cols, 3), minmax(0, 1fr));
 }
 
 /* リスト（1列 + 横並び） */
-.gallery-grid.is-list {
+.is-list .gallery-grid {
   grid-template-columns: 1fr;
 }
 
-.gallery-grid.is-list .gallery-card {
+.is-list .gallery-grid .gallery-card {
   display: grid;
   grid-template-columns: 220px 1fr;
   gap: 12px;
   align-items: start;
 }
 
-.gallery-grid.is-list .gallery-img {
+.is-list .gallery-grid .gallery-img {
   height: 140px;
 }
 
@@ -625,10 +624,10 @@ h3.card-title::before {
 
 @media screen and (max-width: 580px) {
   .gc-range { width: 140px; }
-  .gallery-grid.is-list .gallery-card {
+  .is-list .gallery-grid .gallery-card {
     grid-template-columns: 1fr;
   }
-  .gallery-grid.is-list .gallery-img {
+  .is-list .gallery-grid .gallery-img {
     height: 180px;
   }
 }
@@ -724,4 +723,99 @@ html.modal-open body {
 }
 .gallery-img.is-error {
   background: #ffecec;
+}
+
+/* ===== アルバム ===== */
+.album-grid {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+}
+
+.album-card,
+.gallery-card {
+  margin: 0;
+  min-width: 0;
+}
+
+.album-card {
+  padding: 0;
+  border: 1px solid #e6e6e6;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.album-link {
+  display: block;
+  padding-bottom: 12px;
+}
+
+.album-cover {
+  display: block;
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+  background: #f3f3f3;
+}
+
+.album-title,
+.album-meta {
+  display: block;
+  padding: 0 14px;
+}
+
+.album-title {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #202020;
+}
+
+.album-meta,
+.album-period {
+  font-size: 13px;
+  color: #666;
+}
+
+.album-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.album-nav a {
+  padding: 4px 12px;
+  border: 1px solid #ddd;
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+h2.album-section {
+  margin: 32px 0 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #ddd;
+  font-size: 18px;
+  color: #202020;
+}
+
+/* パノラマ写真は 1 行いっぱいに、切り抜かずに表示 */
+.is-grid .gallery-card.is-wide {
+  grid-column: 1 / -1;
+}
+
+.is-grid .gallery-card.is-wide .gallery-img {
+  height: auto;
+}
+
+.gc-btn {
+  padding: 6px 12px;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fafafa;
+  cursor: pointer;
 }

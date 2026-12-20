@@ -1,0 +1,14 @@
+{%- assign full = "/photo/" | append: include.folder | append: "/" | append: include.p.file -%}
+{%- assign thumb = "/photo/" | append: include.folder | append: "/thumb/" | append: include.p.file -%}
+{%- if include.p.thumb == false -%}{%- assign thumb = full -%}{%- endif -%}
+<li class="gallery-card{% if include.p.wide %} is-wide{% endif %}">
+  <a class="gallery-link" href="{{ full }}"
+     data-full="{{ full }}"
+     data-alt="{{ include.p.alt | escape }}"
+     data-desc="{{ include.p.desc | default: '' | strip_newlines | escape }}">
+    <img class="gallery-img" src="{{ thumb }}" alt="{{ include.p.alt | escape }}" loading="lazy" decoding="async">
+  </a>
+  {%- if include.p.desc %}
+  <p class="gallery-desc">{{ include.p.desc }}</p>
+  {%- endif %}
+</li>

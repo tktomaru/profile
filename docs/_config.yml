@@ -16,3 +16,18 @@ og_image_height: 600
 # Social
 twitter_username: "tk_tomaru"   # 先頭の @ は不要
 github_username: "tktomaru"
+
+# 写真アルバム（docs/_albums/*.md が 1 ファイル = 1 アルバム）
+collections:
+  albums:
+    output: true
+    permalink: /gallery/:name.html
+defaults:
+  - scope:
+      path: ""
+      type: albums
+    values:
+      layout: album
+      og_image: "/images/ogp_gallery.png"
+      view: grid
+      cols: 3

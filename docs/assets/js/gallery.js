@@ -1,0 +1,378 @@
+// アルバムページ（_layouts/album.html）の表示切替・拡大表示・スライドショー
+(function () {
+  var grid = document.getElementById('gallery');
+  var layoutSel = document.getElementById('gcLayout');
+  var colsRange = document.getElementById('gcCols');
+  var colsValue = document.getElementById('gcColsValue');
+  var colsRow = document.getElementById('gcColsRow');
+
+  // ===== Image Modal Preview =====
+  var modal = document.getElementById('imgModal');
+  var modalImg = document.getElementById('imgModalImg');
+  var modalAlt = document.getElementById('imgModalAlt');
+  var modalDesc = document.getElementById('imgModalDesc');
+  var modalOpen = document.getElementById('imgModalOpen');
+  var modalClose = document.getElementById('imgModalClose');
+
+
+  var slideToggle = document.getElementById('gcSlideToggle');
+  var slideInterval = document.getElementById('gcSlideInterval');
+
+  // 万一要素が取れない場合の安全策（テンプレ編集途中でも落ちない）
+  if (!grid || !layoutSel || !colsRange || !colsValue || !colsRow
+      || !modal || !modalImg || !modalAlt || !modalDesc || !modalOpen || !modalClose
+      || !slideToggle || !slideInterval) {
+    return;
+  }
+
+  // 表示設定はアルバムごとに保存する（初期値はアルバム定義の view / cols）
+  var keyPrefix = 'gallery.' + (grid.getAttribute('data-album') || 'default') + '.';
+
+  function apply(layout, cols) {
+    grid.classList.toggle('is-list', layout === 'list');
+    grid.classList.toggle('is-grid', layout !== 'list');
+
+    var isList = layout === 'list';
+    colsRow.style.opacity = isList ? '0.5' : '1';
+    colsRange.disabled = isList;
+
+    var n = parseInt(cols, 10);
+    if (!Number.isFinite(n)) n = 3;
+    n = Math.max(1, Math.min(6, n));
+
+    grid.style.setProperty('--gallery-cols', String(n));
+    colsRange.value = String(n);
+    colsValue.textContent = String(n);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(keyPrefix + 'layout', layoutSel.value);
+      localStorage.setItem(keyPrefix + 'cols', colsRange.value);
+    } catch (e) {}
+  }
+
+  // 初期値
+  var savedLayout = grid.getAttribute('data-view') || 'grid';
+  var savedCols = grid.getAttribute('data-cols') || '3';
+  // スマホでは既定の列数を 2 までにする
+  if (window.matchMedia('(max-width: 580px)').matches) {
+    savedCols = String(Math.min(2, parseInt(savedCols, 10) || 2));
+  }
+  try {
+    savedLayout = localStorage.getItem(keyPrefix + 'layout') || savedLayout;
+    savedCols = localStorage.getItem(keyPrefix + 'cols') || savedCols;
+  } catch (e) {}
+
+  layoutSel.value = (savedLayout === 'list') ? 'list' : 'grid';
+  colsRange.value = savedCols;
+  apply(layoutSel.value, colsRange.value);
+
+  layoutSel.addEventListener('change', function () {
+    apply(layoutSel.value, colsRange.value);
+    save();
+  });
+
+  colsRange.addEventListener('input', function () {
+    apply(layoutSel.value, colsRange.value);
+    save();
+  });
+
+  function openModal(src, alt, desc) {
+    modalImg.src = src;
+    modalImg.alt = alt || '';
+    modalAlt.textContent = alt || '';
+    modalDesc.textContent = (desc && desc !== alt) ? desc : ''; // 題名と同じ説明は重ねて出さない
+    modalOpen.href = src;
+
+    if (modal.hasAttribute('open')) {
+      // 表示中の切り替え（前後移動・スライド）では開き直さない
+    } else if (typeof modal.showModal === 'function') {
+      modal.showModal();
+    } else {
+      modal.setAttribute('open', '');
+    }
+    document.documentElement.classList.add('modal-open');
+  }
+
+  function closeModal() {
+    if (typeof modal.close === 'function') {
+      modal.close();
+    } else {
+      modal.removeAttribute('open');
+    }
+    document.documentElement.classList.remove('modal-open');
+    modalImg.src = '';
+    if (slideshow && slideshow.stop) slideshow.stop();
+  }
+
+  // 画像クリックでモーダル表示
+  grid.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.gallery-link') : null;
+    if (!a) return;
+
+    e.preventDefault();
+
+    openByIndex(links.indexOf(a));
+  });
+
+  modalClose.addEventListener('click', function () {
+    closeModal();
+  });
+
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal) closeModal();
+  });
+
+  modal.addEventListener('cancel', function (e) {
+    e.preventDefault();
+    closeModal();
+  });
+  
+  
+  // ===== Thumb paint stabilizer（グリッドで空白になりがちな画像の描画を安定化）=====
+  function markLoaded(img) {
+    img.classList.add('is-loaded');
+  }
+  function markError(img) {
+    // 縮小画像が無いときは元画像で代替する
+    var a = img.closest('a.gallery-link');
+    var full = a && a.getAttribute('data-full');
+    if (full && img.getAttribute('src') !== full) {
+      img.addEventListener('load', function () { markLoaded(img); }, { once: true });
+      img.src = full;
+      return;
+    }
+    img.classList.add('is-error');
+  }
+  function ensurePaint(img) {
+    if (!img) return;
+
+    // すでに読み込み済みなら decode を促す（描画が遅れて空白になる対策）
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) {
+      markError(img);
+      return;
+    }
+    if (img.complete && img.naturalWidth > 0) {
+      if (img.decode) img.decode().catch(function(){});
+      markLoaded(img);
+      return;
+    }
+
+    img.addEventListener('load', function () {
+      if (img.decode) img.decode().catch(function(){});
+      markLoaded(img);
+    }, { once: true });
+
+    img.addEventListener('error', function () {
+      markError(img);
+    }, { once: true });
+  }
+
+  var imgs = Array.prototype.slice.call(grid.querySelectorAll('img.gallery-img'));
+  imgs.forEach(ensurePaint);
+
+  // 画面に近づいたら eager + decode（lazyの誤判定/後回しを抑制）
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (ent) {
+        if (!ent.isIntersecting) return;
+        var img = ent.target;
+        img.loading = 'eager';     // ここで “表示するなら今” を明示
+        ensurePaint(img);
+        io.unobserve(img);
+      });
+    }, { root: null, rootMargin: '300px 0px', threshold: 0.01 });
+
+    imgs.forEach(function (img) { io.observe(img); });
+  } else {
+    // フォールバック：全部 eager
+    imgs.forEach(function (img) { img.loading = 'eager'; ensurePaint(img); });
+  }
+
+    // ===== Slideshow Module（n秒周期で全写真を順に表示）=====
+  var links = Array.prototype.slice.call(grid.querySelectorAll('a.gallery-link'));
+  var currentIndex = -1;
+
+  function clampInt(n, min, max, fallback) {
+    var v = parseInt(String(n), 10);
+    if (!Number.isFinite(v)) v = fallback;
+    v = Math.max(min, Math.min(max, v));
+    return v;
+  }
+
+  function getSlide(i) {
+    var a = links[i];
+    if (!a) return null;
+    var src = a.getAttribute('data-full') || a.getAttribute('href');
+    var alt = a.getAttribute('data-alt') || '';
+    var desc = a.getAttribute('data-desc') || '';
+    return { src: src, alt: alt, desc: desc };
+  }
+
+function openByIndex(i) {
+  if (!links.length) return;
+
+  var idx = ((i % links.length) + links.length) % links.length;
+  var s = getSlide(idx);
+  if (!s) return;
+
+  // ★ここが正しい
+  currentIndex = idx;
+  openModal(s.src, s.alt, s.desc);
+
+  // 次を軽く先読み（空白ちらつき軽減）
+  var next = getSlide((idx + 1) % links.length);
+  if (next && next.src) {
+    var pre = new Image();
+    pre.decoding = 'async';
+    pre.loading = 'eager';
+    pre.src = next.src;
+    if (pre.decode) pre.decode().catch(function(){});
+  }
+}
+
+  var slideshow = (function () {
+    var running = false;
+    var timer = 0;
+    var intervalMs = 3000;
+    var lastTickAt = 0;
+
+    function loadSettings() {
+      try {
+        var saved = localStorage.getItem('gallery.slideshow.intervalSec');
+        if (saved) intervalMs = clampInt(saved, 1, 3600, 3) * 1000;
+      } catch (e) {}
+      slideInterval.value = String(Math.round(intervalMs / 1000));
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem('gallery.slideshow.intervalSec', String(Math.round(intervalMs / 1000)));
+      } catch (e) {}
+    }
+
+    function render() {
+      slideToggle.textContent = running ? '停止' : '開始';
+      slideToggle.setAttribute('aria-pressed', running ? 'true' : 'false');
+    }
+
+    function stop() {
+      running = false;
+      if (timer) clearTimeout(timer);
+      timer = 0;
+      render();
+    }
+
+    function stepNext() {
+      if (!links.length) return;
+      if (currentIndex < 0) currentIndex = 0;
+      openByIndex((currentIndex + 1) % links.length);
+    }
+
+    function stepPrev() {
+      if (!links.length) return;
+      if (currentIndex < 0) currentIndex = 0;
+      openByIndex((currentIndex - 1 + links.length) % links.length);
+    }
+
+    function tick() {
+      if (!running) return;
+
+      // タブ非表示中は進めない（復帰時に暴発しにくくする）
+      if (document.hidden) {
+        timer = setTimeout(tick, 500);
+        return;
+      }
+
+      var now = Date.now();
+      // 初回・または間隔変更時に極端に早く進まないようガード
+      if (lastTickAt && now - lastTickAt < Math.max(250, intervalMs * 0.6)) {
+        timer = setTimeout(tick, 250);
+        return;
+      }
+      lastTickAt = now;
+
+      stepNext();
+      timer = setTimeout(tick, intervalMs);
+    }
+
+    function start() {
+      if (running) return;
+      if (!links.length) return;
+
+      running = true;
+      render();
+
+      // モーダルが閉じている状態なら、現在 or 先頭から開いて開始
+      if (!modal.hasAttribute('open')) {
+        openByIndex(currentIndex >= 0 ? currentIndex : 0);
+      }
+
+      lastTickAt = 0;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(tick, intervalMs);
+    }
+
+    function setIntervalSec(sec) {
+      intervalMs = clampInt(sec, 1, 3600, 3) * 1000;
+      slideInterval.value = String(Math.round(intervalMs / 1000));
+      saveSettings();
+
+      if (running) {
+        // 即反映（タイマー再起動）
+        if (timer) clearTimeout(timer);
+        lastTickAt = 0;
+        timer = setTimeout(tick, intervalMs);
+      }
+    }
+
+    // public
+    loadSettings();
+    render();
+
+    return {
+      start: start,
+      stop: stop,
+      toggle: function () { running ? stop() : start(); },
+      next: stepNext,
+      prev: stepPrev,
+      setIntervalSec: setIntervalSec,
+      isRunning: function () { return running; },
+    };
+  })();
+
+  // controls wiring
+  slideToggle.addEventListener('click', function () {
+    slideshow.toggle();
+  });
+
+  slideInterval.addEventListener('change', function () {
+    slideshow.setIntervalSec(slideInterval.value);
+  });
+
+  var slidePrev = document.getElementById('imgModalPrev');
+  var slideNext = document.getElementById('imgModalNext');
+
+  if (slidePrev) slidePrev.addEventListener('click', function () {
+    slideshow.prev();
+  });
+
+  if (slideNext) slideNext.addEventListener('click', function () {
+    slideshow.next();
+  });
+
+  // キーボード操作（任意）：←/→で前後、Spaceで開始/停止
+  document.addEventListener('keydown', function (e) {
+    // 入力中は邪魔しない
+    var t = e.target;
+    var isTyping = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+    if (isTyping) return;
+
+    if (!modal.hasAttribute('open')) return;
+
+    if (e.key === 'ArrowRight') { e.preventDefault(); slideshow.next(); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); slideshow.prev(); }
+    if (e.key === ' ')          { e.preventDefault(); slideshow.toggle(); }
+  });
+})();

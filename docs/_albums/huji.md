@@ -1,0 +1,26 @@
+---
+title: "富士山周辺"
+description: "とまが撮影した写真アルバム「富士山周辺」です。"
+order: 80
+folder: "huji"
+cover: "P1290563.JPG"
+photos:
+  - file: "P1290487.JPG"
+    alt: "忍野八海"
+    desc: "忍野八海の写真です。"
+  - file: "P1290535.JPG"
+    alt: "新倉山浅間公園"
+    desc: "新倉山浅間公園の写真です。"
+  - file: "P1290563.JPG"
+    alt: "富士芝桜祭り"
+    desc: "富士芝桜祭りの写真です。"
+  - file: "P1290572.JPG"
+    alt: "富士芝桜祭り"
+    desc: "富士芝桜祭りの写真です。"
+  - file: "P1290593.JPG"
+    alt: "音羽の滝"
+    desc: "音羽の滝の写真です。"
+  - file: "P1290600.JPG"
+    alt: "白糸の滝"
+    desc: "白糸の滝の写真です。"
+---

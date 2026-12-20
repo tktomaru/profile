@@ -1,0 +1,84 @@
+---
+layout: default
+---
+<p class="album-back"><a href="/gallery.html">← アルバム一覧へ</a></p>
+
+<h1>{{ page.title }}</h1>
+{% if page.period %}<p class="album-period">{{ page.period }}</p>{% endif %}
+{{ content }}
+
+<div class="gc-row" id="gcSlideRow">
+  <label class="gc-label" for="gcSlideInterval">スライド</label>
+
+  <button id="gcSlideToggle" class="gc-btn" type="button" aria-pressed="false">
+    開始
+  </button>
+
+  <input id="gcSlideInterval" class="gc-number" type="number" min="1" step="1" value="3" inputmode="numeric">
+  <span class="gc-unit">秒</span>
+</div>
+
+<div class="gallery-controls" role="group" aria-label="ギャラリーレイアウト設定">
+  <div class="gc-row">
+    <label class="gc-label" for="gcLayout">表示</label>
+    <select id="gcLayout" class="gc-select">
+      <option value="grid">グリッド</option>
+      <option value="list">リスト</option>
+    </select>
+  </div>
+
+  <div class="gc-row" id="gcColsRow">
+    <label class="gc-label" for="gcCols">列数</label>
+    <input id="gcCols" class="gc-range" type="range" min="1" max="6" step="1" value="3">
+    <span id="gcColsValue" class="gc-badge">3</span>
+  </div>
+</div>
+
+{% if page.sections %}
+<nav class="album-nav" aria-label="アルバム内の目次">
+{% for s in page.sections %}
+  <a href="#sec-{{ forloop.index }}">{{ s.title }}<small>（{{ s.photos.size }}）</small></a>
+{% endfor %}
+</nav>
+{% endif %}
+
+<div id="gallery" class="gallery-grid-wrap is-grid" data-album="{{ page.folder }}" data-view="{{ page.view }}" data-cols="{{ page.cols }}" style="--gallery-cols:{{ page.cols }}">
+{% if page.sections %}
+{% for s in page.sections %}
+  <h2 class="album-section" id="sec-{{ forloop.index }}">{{ s.title }}</h2>
+  <ul class="gallery-grid">
+  {% for p in s.photos %}{% include gallery-card.html p=p folder=page.folder %}{% endfor %}
+  </ul>
+{% endfor %}
+{% else %}
+  <ul class="gallery-grid">
+  {% for p in page.photos %}{% include gallery-card.html p=p folder=page.folder %}{% endfor %}
+  </ul>
+{% endif %}
+</div>
+
+<dialog class="img-modal" id="imgModal" aria-label="画像プレビュー">
+  <div class="img-modal__inner">
+    <button class="img-modal__close" id="imgModalClose" aria-label="閉じる">×</button>
+
+    <figure class="img-modal__figure">
+      <img id="imgModalImg" class="img-modal__img" alt="">
+      <figcaption class="img-modal__cap">
+        <div id="imgModalAlt" class="img-modal__title"></div>
+        <div id="imgModalDesc" class="img-modal__desc"></div>
+      </figcaption>
+    </figure>
+
+    <div class="img-modal__actions">
+      <button id="imgModalPrev" class="gc-btn" type="button">← 前へ</button>
+      <button id="imgModalNext" class="gc-btn" type="button">次へ →</button>
+      <a id="imgModalOpen" class="img-modal__link" href="#" target="_blank" rel="noopener noreferrer">元画像を開く</a>
+    </div>
+  </div>
+</dialog>
+
+<a href="#top" class="pagetop">
+  <img src="/top2.png" alt="Page Top">
+</a>
+
+<script src="/assets/js/gallery.js"></script>
