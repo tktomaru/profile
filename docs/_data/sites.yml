@@ -64,8 +64,3 @@
   url: https://pixel-diary.tukutano.jp/
   desc: ドット絵日記共有サイト
   tags: [Go]
-
-- name: つくたの
-  url: https://tukutano.jp/
-  desc: ブログサイト。Wordpressで作成した。
-  tags: [WordPress]
